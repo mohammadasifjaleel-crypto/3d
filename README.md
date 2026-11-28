@@ -15,3 +15,6 @@ python3 -m http.server 8765 &
 node render.js frames 0 2700
 ffmpeg -framerate 30 -i frames/f%05d.jpg -i audio/mix.wav -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest video/apocalipse_zumbi_9x16.mp4
 ```
+
+## Skills
+- `skills/gemini-neo-mythology-2d/SKILL.md` — Gemini Neo skill: 90s-cartoon 2D animation comparing stories from the Quran, the Bible and the Hindu Puranas (paste before your script).
