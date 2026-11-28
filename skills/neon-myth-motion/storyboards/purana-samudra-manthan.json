@@ -1,0 +1,58 @@
+{
+  "title": "Samudra Manthan — The Churning of the Ocean",
+  "source": "Bhagavata Purana, Canto 8, Ch. 5-9 (also Vishnu Purana 1.9, Mahabharata Adi Parva)",
+  "palette": "vishnu", "bpm": 136, "fps": 30, "width": 1080, "height": 1920, "duration": 30,
+  "shots": [
+    { "start": 0.0, "end": 1.5, "bg": ["starfield"], "layers": [
+      { "fx": "flash", "at": 0 },
+      { "fx": "text", "mode": "slam", "text": "GODS VS DEMONS", "y": 0.42, "size": 150, "shake": 16 },
+      { "fx": "text", "mode": "rise", "text": "ONE PRIZE: IMMORTALITY", "y": 0.53, "size": 72, "color": "secondary", "at": 0.4 } ] },
+    { "start": 1.5, "end": 2.9, "bg": ["mandala"], "layers": [
+      { "fx": "glyph", "name": "crown", "y": 0.48, "draw": 0.4, "color": "secondary" },
+      { "fx": "text", "mode": "rise", "text": "THE DEVAS LOST THEIR POWER", "y": 0.78, "size": 70, "at": 0.3 } ] },
+    { "start": 2.9, "end": 4.3, "bg": ["rays"], "layers": [
+      { "fx": "glyph", "name": "chakra", "y": 0.45, "spin": 1.5, "draw": 0.4 },
+      { "fx": "text", "mode": "slam", "text": "VISHNU'S PLAN", "y": 0.8, "size": 130, "at": 0.3 } ] },
+    { "start": 4.3, "end": 5.7, "bg": ["waves"], "layers": [
+      { "fx": "text", "mode": "split", "text": "CHURN THE OCEAN", "y": 0.3, "size": 140, "color": "secondary" } ] },
+    { "start": 5.7, "end": 7.1, "bg": ["speedlines"], "layers": [
+      { "fx": "glyph", "name": "mountain", "y": 0.5, "scale": 1.2, "draw": 0.35 },
+      { "fx": "text", "mode": "slam", "text": "MOUNT MANDARA", "y": 0.8, "size": 120, "at": 0.3, "shake": 12 } ] },
+    { "start": 7.1, "end": 8.5, "bg": ["particles"], "layers": [
+      { "fx": "glyph", "name": "serpent", "y": 0.5, "scale": 1.2, "draw": 0.5, "color": "accent" },
+      { "fx": "text", "mode": "slam", "text": "VASUKI", "y": 0.8, "size": 170, "at": 0.35 } ] },
+    { "start": 8.5, "end": 11.0, "bg": [{ "fx": "waves", "count": 9 }, { "fx": "mandala", "spin": 1.2, "y": 0.4 }], "layers": [
+      { "fx": "shake", "at": 0.0 }, { "fx": "shake", "at": 0.44 }, { "fx": "shake", "at": 0.88 }, { "fx": "shake", "at": 1.32 }, { "fx": "shake", "at": 1.76 },
+      { "fx": "text", "mode": "rise", "text": "PULL. PULL. PULL.", "y": 0.16, "size": 120, "at": 0.1 } ] },
+    { "start": 11.0, "end": 12.4, "bg": ["fire"], "layers": [
+      { "fx": "text", "mode": "slam", "text": "HALAHALA", "y": 0.4, "size": 200, "color": "accent", "rgb": 12, "shake": 20 },
+      { "fx": "text", "mode": "rise", "text": "A POISON TO END THE WORLD", "y": 0.5, "size": 64, "at": 0.4 } ] },
+    { "start": 12.4, "end": 15.2, "bg": ["rays", "particles"], "layers": [
+      { "fx": "glyph", "name": "trishula", "y": 0.48, "scale": 1.1, "draw": 0.5, "color": "primary" },
+      { "fx": "burst", "x": 0.5, "y": 0.48, "at": 0.5 },
+      { "fx": "text", "mode": "glow", "text": "SHIVA DRINKS IT", "y": 0.82, "size": 100, "at": 0.8, "fade": 0.5 },
+      { "fx": "text", "mode": "glow", "text": "NEELAKANTHA · THE BLUE-THROATED", "y": 0.87, "size": 46, "body": true, "color": "secondary", "at": 1.5 } ] },
+    { "start": 15.2, "end": 16.6, "bg": ["waves"], "layers": [
+      { "fx": "glyph", "name": "conch", "x": 0.3, "y": 0.38, "scale": 0.5, "draw": 0.3, "color": "secondary" },
+      { "fx": "glyph", "name": "lotus", "x": 0.7, "y": 0.38, "scale": 0.5, "at": 0.35, "draw": 0.3, "color": "accent" },
+      { "fx": "text", "mode": "split", "text": "14 TREASURES RISE", "y": 0.7, "size": 120, "at": 0.4 } ] },
+    { "start": 16.6, "end": 18.0, "bg": ["starfield"], "layers": [
+      { "fx": "glyph", "name": "lamp", "y": 0.5, "scale": 0.8, "draw": 0.3, "color": "secondary" },
+      { "fx": "text", "mode": "slam", "text": "AMRITA", "y": 0.78, "size": 210, "color": "secondary", "at": 0.3, "shake": 22 } ] },
+    { "start": 18.0, "end": 20.4, "bg": [{ "fx": "rays", "y": 0.45 }], "layers": [
+      { "fx": "glyph", "name": "lotus", "y": 0.5, "scale": 1.1, "draw": 1.2, "color": "accent" },
+      { "fx": "text", "mode": "glow", "text": "VISHNU AS MOHINI", "y": 0.82, "size": 100, "at": 0.8, "fade": 0.7 } ] },
+    { "start": 20.4, "end": 21.8, "bg": ["speedlines"], "layers": [
+      { "fx": "text", "mode": "split", "text": "THE DEVAS DRINK", "y": 0.45, "size": 140, "color": "secondary" } ] },
+    { "start": 21.8, "end": 23.4, "bg": ["mandala"], "layers": [
+      { "fx": "glyph", "name": "chakra", "y": 0.45, "spin": 6, "draw": 0.15 },
+      { "fx": "burst", "x": 0.5, "y": 0.45, "at": 0.5, "color": "accent" },
+      { "fx": "text", "mode": "slam", "text": "RAHU · KETU", "y": 0.78, "size": 150, "at": 0.5 } ] },
+    { "start": 23.4, "end": 27.6, "bg": ["particles"], "layers": [
+      { "fx": "text", "mode": "glow", "text": "Even nectar", "y": 0.44, "size": 74, "body": true },
+      { "fx": "text", "mode": "glow", "text": "comes after poison.", "y": 0.5, "size": 74, "body": true, "at": 0.8 },
+      { "fx": "text", "mode": "glow", "text": "BHAGAVATA PURANA · CANTO 8", "y": 0.6, "size": 42, "body": true, "color": "secondary", "at": 1.8 } ] },
+    { "start": 27.6, "end": 30.0, "bg": ["starfield"], "layers": [
+      { "fx": "text", "mode": "slam", "text": "GODS VS DEMONS", "y": 0.42, "size": 150, "at": 0.3, "shake": 14 } ] }
+  ]
+}

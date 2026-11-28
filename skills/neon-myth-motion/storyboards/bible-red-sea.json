@@ -1,0 +1,45 @@
+{
+  "title": "The Sea Parts — Exodus 14",
+  "source": "Exodus 14:13-31 (NIV)",
+  "palette": "celestial", "bpm": 128, "fps": 30, "width": 1080, "height": 1920, "duration": 30,
+  "shots": [
+    { "start": 0.0, "end": 1.6, "bg": "starfield", "layers": [
+      { "fx": "flash", "at": 0 },
+      { "fx": "text", "mode": "slam", "text": "THE SEA", "y": 0.42, "size": 180 },
+      { "fx": "text", "mode": "slam", "text": "SPLIT", "y": 0.55, "size": 250, "color": "primary", "at": 0.45, "shake": 20 } ] },
+    { "start": 1.6, "end": 3.2, "bg": ["particles"], "layers": [
+      { "fx": "glyph", "name": "mountain", "y": 0.5, "scale": 1.3, "draw": 0.6, "color": "secondary" },
+      { "fx": "text", "mode": "rise", "text": "EGYPT · 1400s BC", "y": 0.78, "size": 70, "body": true, "at": 0.3 } ] },
+    { "start": 3.2, "end": 4.6, "bg": ["speedlines"], "layers": [
+      { "fx": "text", "mode": "split", "text": "600 CHARIOTS", "y": 0.5, "size": 150, "color": "accent", "shake": 10 } ] },
+    { "start": 4.6, "end": 6.0, "bg": ["waves"], "layers": [
+      { "fx": "text", "mode": "slam", "text": "TRAPPED", "y": 0.35, "size": 200, "shake": 16 } ] },
+    { "start": 6.0, "end": 7.4, "bg": ["rays"], "layers": [
+      { "fx": "glyph", "name": "staff", "y": 0.5, "scale": 1.2, "draw": 0.45 },
+      { "fx": "text", "mode": "rise", "text": "STRETCH OUT YOUR HAND", "y": 0.82, "size": 80, "at": 0.4 } ] },
+    { "start": 7.4, "end": 8.4, "bg": ["starfield"], "layers": [
+      { "fx": "lightning", "from": [0.5, 0.05], "to": [0.5, 0.7], "at": 0.05, "dur": 0.6 },
+      { "fx": "burst", "x": 0.5, "y": 0.7, "at": 0.1, "shake": 22 } ] },
+    { "start": 8.4, "end": 12.4, "bg": [{ "fx": "waves", "part": 1, "partAt": 0.2, "y": 0.55 }, "particles"], "layers": [
+      { "fx": "text", "mode": "glow", "text": "A WALL OF WATER", "y": 0.2, "size": 110, "at": 1.4, "fade": 0.6 },
+      { "fx": "text", "mode": "glow", "text": "ON THEIR RIGHT AND LEFT", "y": 0.26, "size": 64, "body": true, "at": 2.2, "fade": 0.6, "color": "primary" } ] },
+    { "start": 12.4, "end": 13.6, "bg": ["speedlines"], "layers": [
+      { "fx": "text", "mode": "slam", "text": "DRY GROUND", "y": 0.5, "size": 190, "shake": 14 } ] },
+    { "start": 13.6, "end": 15.0, "bg": ["waves"], "layers": [
+      { "fx": "text", "mode": "split", "text": "THE ARMY FOLLOWS", "y": 0.4, "size": 120, "color": "accent" } ] },
+    { "start": 15.0, "end": 16.2, "bg": ["mandala"], "layers": [
+      { "fx": "glyph", "name": "staff", "y": 0.5, "rot": 0.4, "draw": 0.2 },
+      { "fx": "flash", "at": 0.7, "amount": 0.9 } ] },
+    { "start": 16.2, "end": 20.0, "bg": [{ "fx": "waves", "count": 9, "y": 0.35 }], "layers": [
+      { "fx": "burst", "x": 0.5, "y": 0.45, "at": 0.0, "shake": 26 },
+      { "fx": "text", "mode": "slam", "text": "THE SEA RETURNS", "y": 0.2, "size": 140, "at": 0.3, "rgb": 10 } ] },
+    { "start": 20.0, "end": 22.4, "bg": ["rays", "particles"], "layers": [
+      { "fx": "text", "mode": "glow", "text": "NOT ONE SURVIVED", "y": 0.5, "size": 120, "fade": 1.0 } ] },
+    { "start": 22.4, "end": 27.5, "bg": ["particles"], "layers": [
+      { "fx": "text", "mode": "glow", "text": "“The LORD will fight for you;", "y": 0.44, "size": 66, "body": true, "fade": 0.9 },
+      { "fx": "text", "mode": "glow", "text": "you need only to be still.”", "y": 0.5, "size": 66, "body": true, "at": 0.9, "fade": 0.9 },
+      { "fx": "text", "mode": "glow", "text": "EXODUS 14:14 (NIV)", "y": 0.6, "size": 48, "body": true, "color": "primary", "at": 1.8 } ] },
+    { "start": 27.5, "end": 30.0, "bg": "starfield", "layers": [
+      { "fx": "text", "mode": "slam", "text": "BE STILL", "y": 0.48, "size": 220, "at": 0.2, "shake": 12 } ] }
+  ]
+}

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Myth Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;800&family=Amiri:wght@400;700&family=Noto+Serif+Devanagari:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #000; --fg: #ccc; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px Inter, system-ui, sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { max-width: 100vw; max-height: 100vh; height: auto; width: auto; display: block; }
+  #ui { position: fixed; left: 8px; bottom: 8px; opacity: .7; }
+  #ui button { font: inherit; background: #222; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 4px 10px; }
+  body.render #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="ui"><button id="play">Play / Pause</button> <span id="clock"></span></div>
+<script>
+/* ===================================================================
+   NEON MYTH ENGINE — deterministic 2D neon motion-graphics renderer.
+   window.loadTimeline(json)  → load a storyboard timeline
+   window.renderAt(seconds)   → draw that exact frame (deterministic)
+   window.ready === true      → engine + fonts loaded
+   Preview: neon-engine.html?t=../storyboards/bible-red-sea.json
+   =================================================================== */
+const PALETTES = {
+  gold:      { bg: '#05040a', tint: '#2a1a05', primary: '#ffd36b', secondary: '#fff4d6', accent: '#ff8a3d' },
+  celestial: { bg: '#020812', tint: '#06213a', primary: '#3ef2ff', secondary: '#7a7dff', accent: '#ffffff' },
+  saffron:   { bg: '#0a0306', tint: '#3a0a12', primary: '#ff9a1f', secondary: '#ff3d7f', accent: '#3ef2ff' },
+  vishnu:    { bg: '#02040f', tint: '#081a44', primary: '#3a8bff', secondary: '#ffd36b', accent: '#ff3d7f' },
+  emerald:   { bg: '#010806', tint: '#03281c', primary: '#2bffb0', secondary: '#ffd36b', accent: '#ffffff' },
+  judgment:  { bg: '#080102', tint: '#3a0408', primary: '#ff2d4a', secondary: '#ff9a1f', accent: '#ffffff' },
+};
+
+/* ---------- line-art glyphs (SVG path data in a 100x100 box) ---------- */
+function polyStar(n, r1, r2, cx = 50, cy = 50, rot = -Math.PI / 2) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? r2 : r1, a = rot + i * Math.PI / n;
+    d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2) + ' ';
+  }
+  return d + 'Z';
+}
+function circ(cx, cy, r) { return `M${cx + r} ${cy} A${r} ${r} 0 1 1 ${cx - r} ${cy} A${r} ${r} 0 1 1 ${cx + r} ${cy} `; }
+function spokes(n, r1, r2, cx = 50, cy = 50) {
+  let d = '';
+  for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; d += `M${(cx + r1 * Math.cos(a)).toFixed(2)} ${(cy + r1 * Math.sin(a)).toFixed(2)} L${(cx + r2 * Math.cos(a)).toFixed(2)} ${(cy + r2 * Math.sin(a)).toFixed(2)} `; }
+  return d;
+}
+const GLYPHS = {
+  staff:    ['M50 92 L50 22 C50 10 38 8 36 16 C34 24 44 26 46 20'],
+  tablets:  ['M18 90 V36 A16 16 0 0 1 50 36 V90 Z', 'M50 90 V36 A16 16 0 0 1 82 36 V90 Z', 'M26 50 H42 M26 60 H42 M26 70 H42 M58 50 H74 M58 60 H74 M58 70 H74'],
+  ark:      ['M8 58 L92 58 L78 78 L22 78 Z', 'M30 58 V44 H70 V58 M42 44 L50 34 L58 44', 'M4 86 C14 80 24 92 34 86 C44 80 54 92 64 86 C74 80 84 92 96 86'],
+  cross:    ['M50 8 V92 M26 32 H74'],
+  dove:     ['M18 56 C34 42 48 46 54 56 C64 36 80 30 92 28 C84 42 76 56 60 63 C48 70 32 68 18 56 Z', 'M54 56 C48 42 40 32 30 26', 'M18 56 L8 52'],
+  crown:    ['M14 76 L20 34 L35 56 L50 22 L65 56 L80 34 L86 76 Z', 'M14 84 H86', circ(50, 18, 3)],
+  trishula: ['M50 14 V94', 'M28 24 C28 46 40 54 50 54 C60 54 72 46 72 24', 'M50 14 L44 26 M50 14 L56 26 M28 24 L24 32 M72 24 L76 32', 'M40 62 H60 M44 68 H56'],
+  chakra:   [circ(50, 50, 36), circ(50, 50, 12), spokes(12, 12, 36), polyStar(12, 44, 36)],
+  lotus:    ['M50 80 C36 60 38 40 50 24 C62 40 64 60 50 80 Z', 'M50 80 C30 76 18 62 14 46 C30 48 42 58 50 80 Z', 'M50 80 C70 76 82 62 86 46 C70 48 58 58 50 80 Z', 'M18 84 H82'],
+  om:       ['M28 38 C42 28 56 42 40 52 C60 50 62 78 40 78 C24 78 20 64 28 58', 'M52 56 C60 44 76 44 78 60 C80 74 68 80 62 72', 'M58 30 C66 36 76 36 84 28', circ(72, 16, 3)],
+  conch:    ['M30 70 C18 50 34 24 56 22 C76 20 86 40 76 55 C68 66 54 62 54 52 C54 44 66 44 66 52', 'M30 70 L20 84 L42 76 Z'],
+  flute:    ['M10 62 L90 40 M12 66 L92 44', circ(40, 55, 1.6), circ(50, 52, 1.6), circ(60, 49, 1.6), circ(70, 46, 1.6), 'M88 42 C92 30 84 22 78 26 C84 30 86 36 88 42'],
+  bow:      ['M30 8 C72 28 72 72 30 92', 'M30 8 L30 92', 'M30 50 H88 M80 44 L88 50 L80 56 M34 46 L30 50 L34 54'],
+  crescent: ['M62 14 A36 36 0 1 0 62 86 A28 28 0 1 1 62 14 Z', polyStar(5, 9, 4, 72, 34)],
+  kaaba:    ['M50 18 L84 30 L84 72 L50 86 L16 72 L16 30 Z', 'M16 30 L50 42 L84 30 M50 42 V86', 'M16 40 L50 52 L84 40'],
+  lamp:     ['M18 60 C28 76 72 76 82 60 Z', 'M82 60 L94 52', 'M50 58 C42 48 48 38 52 28 C58 40 60 50 50 58', 'M40 80 H60'],
+  eye:      ['M8 50 C30 24 70 24 92 50 C70 76 30 76 8 50 Z', circ(50, 50, 12), circ(50, 50, 4)],
+  sun:      [circ(50, 50, 18), spokes(16, 26, 42)],
+  mountain: ['M4 86 L36 34 L50 54 L66 22 L96 86 Z', 'M58 38 L66 22 L74 38'],
+  serpent:  ['M20 88 C42 88 40 68 56 68 C76 68 76 46 56 46 C36 46 36 26 56 26 C66 26 72 18 76 12', 'M76 12 L84 14 M76 12 L78 6'],
+  tree:     ['M50 94 V56 M50 70 L36 58 M50 64 L64 52', 'M50 10 C80 10 88 40 70 52 C60 60 40 60 30 52 C12 40 20 10 50 10 Z'],
+  sword:    ['M50 6 L56 20 V70 H44 V20 Z', 'M32 70 H68 M50 70 V88', circ(50, 92, 4)],
+  scales:   ['M50 14 V88 M34 88 H66 M18 28 H82', 'M18 28 L8 54 H28 Z M82 28 L72 54 H92 Z'],
+  star8:    [polyStar(8, 44, 30), circ(50, 50, 18), polyStar(8, 18, 12)],
+};
+// compute path lengths once via SVG for dash draw-on
+const svgNS = 'http://www.w3.org/2000/svg';
+const measureSvg = document.createElementNS(svgNS, 'svg');
+measureSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+document.body.appendChild(measureSvg);
+const GLYPH_CACHE = {};
+function glyphPaths(name) {
+  if (GLYPH_CACHE[name]) return GLYPH_CACHE[name];
+  const src = GLYPHS[name] || GLYPHS.star8;
+  return GLYPH_CACHE[name] = src.map(d => {
+    const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); measureSvg.appendChild(p);
+    return { p2d: new Path2D(d), len: p.getTotalLength() };
+  });
+}
+
+/* ---------- math / determinism helpers ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutExpo = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+const easeInExpo = t => t <= 0 ? 0 : Math.pow(2, 10 * t - 10);
+const easeOutBack = t => { const c = 2.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e6) / 1e6; }; }
+function hexA(hex, a) {
+  const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+function whiten(hex, k) {
+  const h = hex.replace('#', ''); const n = parseInt(h, 16);
+  const m = c => Math.round(lerp(c, 255, k));
+  return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`;
+}
+
+/* ---------- engine state ---------- */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let TL = null, PAL = PALETTES.celestial, W = 1080, H = 1920, S = 1;
+const buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+const tint = document.createElement('canvas'), tctx = tint.getContext('2d');
+let grains = [];
+
+function color(c) { if (!c) return PAL.primary; return PAL[c] || c; }
+
+function loadTimeline(json) {
+  TL = typeof json === 'string' ? JSON.parse(json) : json;
+  TL.fps = TL.fps || 30; W = TL.width || 1080; H = TL.height || 1920;
+  TL.duration = TL.duration || Math.max(...TL.shots.map(s => s.end));
+  PAL = PALETTES[TL.palette] || PALETTES.celestial;
+  S = Math.min(W, H) / 1080;
+  for (const c of [cv, buf, tint]) { c.width = W; c.height = H; }
+  // grain tiles
+  grains = [0, 1, 2, 3].map(k => {
+    const g = document.createElement('canvas'); g.width = g.height = 256; const gx = g.getContext('2d');
+    const id = gx.createImageData(256, 256), r = rng(99 + k * 7);
+    for (let i = 0; i < id.data.length; i += 4) { const v = r() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 14; }
+    gx.putImageData(id, 0, 0); return g;
+  });
+  TL.shots.forEach((s, i) => { s._i = i; s.layers = s.layers || []; });
+  renderAt(0);
+}
+
+/* ---------- glow drawing primitives ---------- */
+function glowStroke(c, drawPath, col, w, intensity = 1) {
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = hexA(col.startsWith('#') ? col : '#ffffff', 0.22 * intensity); c.shadowColor = col; c.shadowBlur = 40 * S; c.lineWidth = w * 5;
+  drawPath(); c.stroke();
+  c.strokeStyle = hexA(col.startsWith('#') ? col : '#ffffff', 0.6 * intensity); c.shadowBlur = 14 * S; c.lineWidth = w * 2;
+  drawPath(); c.stroke();
+  c.shadowBlur = 0; c.strokeStyle = col.startsWith('#') ? whiten(col, 0.55) : col; c.globalAlpha = intensity; c.lineWidth = w;
+  drawPath(); c.stroke();
+  c.restore();
+}
+function glowText(c, txt, x, y, size, col, font, alpha = 1, dir = 'ltr', weight = 400) {
+  c.save(); c.globalAlpha = alpha; c.direction = dir; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let fs = size * S; c.font = `${weight} ${fs}px ${font}`;
+  const maxW = W * 0.88, mw = c.measureText(txt).width; if (mw > maxW) { fs *= maxW / mw; c.font = `${weight} ${fs}px ${font}`; }
+  c.globalCompositeOperation = 'lighter';
+  c.shadowColor = col; c.shadowBlur = 50 * S; c.fillStyle = hexA(col, 0.5); c.fillText(txt, x, y);
+  c.shadowBlur = 18 * S; c.fillStyle = hexA(col, 0.8); c.fillText(txt, x, y);
+  c.shadowBlur = 0; c.fillStyle = whiten(col, 0.6); c.fillText(txt, x, y);
+  c.restore(); return fs;
+}
+
+/* ---------- backgrounds / FX ---------- */
+const FX = {};
+FX.starfield = (c, L, lt, T) => {
+  const r = rng(L.seed || 11), n = L.count || 340, speed = L.speed || 1.4, cx = W * (L.x ?? .5), cy = H * (L.y ?? .5);
+  for (let i = 0; i < n; i++) {
+    const sx = (r() - .5) * 2, sy = (r() - .5) * 2, z0 = r();
+    const z = ((z0 - T * speed * 0.25) % 1 + 1) % 1 + 0.02, zp = z + 0.03 * speed;
+    const k = Math.max(W, H) * 0.5;
+    const x1 = cx + sx / z * k * 0.3, y1 = cy + sy / z * k * 0.3, x0 = cx + sx / zp * k * 0.3, y0 = cy + sy / zp * k * 0.3;
+    const a = clamp((1 - z) * 1.3);
+    c.strokeStyle = hexA(i % 7 ? PAL.secondary : PAL.primary, a); c.lineWidth = (1 - z) * 4 * S;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+};
+FX.speedlines = (c, L, lt) => {
+  const r = rng(L.seed || 23), n = L.count || 70, cx = W * (L.x ?? .5), cy = H * (L.y ?? .5);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, off = r(), spd = 0.6 + r() * 1.4;
+    const p = ((off + lt * spd * 2.2) % 1);
+    const r0 = lerp(H * 0.12, H * 0.9, p), len = H * (0.05 + 0.18 * r()) * p;
+    c.strokeStyle = hexA(i % 3 ? PAL.primary : PAL.secondary, 0.65 * (1 - p * 0.6)); c.lineWidth = (1 + r() * 3) * S;
+    c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len)); c.stroke();
+  }
+  c.restore();
+};
+FX.mandala = (c, L, lt, T) => {
+  const cx = W * (L.x ?? .5), cy = H * (L.y ?? .5), n = L.fold || 12, R = (L.radius || 0.42) * W;
+  const intro = easeOutExpo(clamp(lt / 0.6)), rot = T * (L.spin ?? 0.15);
+  for (let ring = 0; ring < 4; ring++) {
+    const rr = R * (0.3 + ring * 0.24) * intro, dirn = ring % 2 ? -1 : 1;
+    const col = ring % 2 ? PAL.secondary : PAL.primary;
+    glowStroke(c, () => {
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = rot * dirn + i * 2 * Math.PI / n, a2 = a + Math.PI / n;
+        const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+        const qx = cx + Math.cos(a2) * rr * 0.72, qy = cy + Math.sin(a2) * rr * 0.72;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py); c.lineTo(qx, qy);
+      }
+      c.closePath(); c.moveTo(cx + rr * 0.6, cy); c.arc(cx, cy, rr * 0.6, 0, Math.PI * 2);
+    }, col, 2 * S, (L.alpha ?? 0.6) * intro);
+  }
+};
+FX.rays = (c, L, lt, T) => {
+  const cx = W * (L.x ?? .5), cy = H * (L.y ?? .3), n = L.count || 18, intro = easeOutExpo(clamp(lt / 0.5));
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const a = i * 2 * Math.PI / n + T * 0.08, w = 0.05 + 0.03 * Math.sin(i * 3.1 + T * 2);
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, H * 0.9 * intro);
+    g.addColorStop(0, hexA(PAL.primary, 0.35)); g.addColorStop(1, hexA(PAL.primary, 0));
+    c.fillStyle = g; c.beginPath(); c.moveTo(cx, cy);
+    c.arc(cx, cy, H * 0.9 * intro, a - w, a + w); c.closePath(); c.fill();
+  }
+  const core = c.createRadialGradient(cx, cy, 0, cx, cy, W * 0.35 * intro);
+  core.addColorStop(0, hexA('#ffffff', 0.8)); core.addColorStop(0.2, hexA(PAL.secondary, 0.4)); core.addColorStop(1, hexA(PAL.primary, 0));
+  c.fillStyle = core; c.fillRect(0, 0, W, H); c.restore();
+};
+FX.waves = (c, L, lt, T) => {
+  const n = L.count || 7, y0 = H * (L.y ?? .62), part = L.part ? easeOutExpo(clamp((lt - (L.partAt || 0)) / 0.9)) * L.part : 0;
+  const gap = W * 0.16 * part;                       // half-width of the dry path
+  for (let k = 0; k < n; k++) {
+    const yb = y0 + k * H * 0.045, amp = (18 + k * 8) * S, f = 0.004 + k * 0.0006, ph = T * (2 + k * 0.4) + k;
+    const col = k % 2 ? PAL.secondary : PAL.primary;
+    glowStroke(c, () => {
+      c.beginPath(); let pen = false;
+      for (let x = -10; x <= W + 10; x += 8) {
+        let y = yb + Math.sin(x * f + ph) * amp * (1 - part * 0.6);
+        const dist = Math.abs(x - W / 2) - gap;
+        if (part && dist < 0) { pen = false; continue; }   // the sea is split here
+        if (part) y -= part * H * 0.32 * (1 - k / (n + 2)) * Math.exp(-dist / (W * 0.07)); // walls of water
+        pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true;
+      }
+    }, col, (2.5 - k * 0.2) * S, 1 - k * 0.09);
+  }
+  if (part > 0.05) { // glowing dry ground path
+    glowStroke(c, () => { c.beginPath(); c.moveTo(W / 2 - gap * 0.6, H); c.lineTo(W / 2 - 4 * S, y0 - H * 0.05); c.moveTo(W / 2 + gap * 0.6, H); c.lineTo(W / 2 + 4 * S, y0 - H * 0.05); }, PAL.accent, 1.5 * S, part * 0.6);
+  }
+};
+FX.fire = (c, L, lt, T) => {
+  const r = rng(L.seed || 5), n = L.count || 16, base = H * (L.y ?? .9), cx = W * (L.x ?? .5), spread = W * (L.spread ?? .8);
+  const cool = L.cool ? easeOutExpo(clamp((lt - (L.coolAt || 0)) / 1.2)) : 0;
+  for (let i = 0; i < n; i++) {
+    const x = cx + (r() - .5) * spread, h = H * (0.18 + r() * 0.3) * (1 - cool * 0.85), w = W * (0.03 + r() * 0.04);
+    const fl = Math.sin(T * 9 + i * 1.7) * 0.15 + Math.sin(T * 13 + i) * 0.08;
+    const col = cool ? '#2bffb0' : (i % 3 ? PAL.primary : PAL.accent);
+    glowStroke(c, () => {
+      c.beginPath(); c.moveTo(x - w, base);
+      c.bezierCurveTo(x - w, base - h * 0.5, x + w * fl * 4, base - h * 0.7, x + w * fl * 6, base - h);
+      c.bezierCurveTo(x + w * 0.2, base - h * 0.6, x + w, base - h * 0.4, x + w, base);
+    }, col, 2.2 * S, 0.9);
+  }
+};
+FX.particles = (c, L, lt, T) => {
+  const r = rng(L.seed || 77), n = L.count || 90;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const x0 = r() * W, sp = 0.05 + r() * 0.2, ph = r();
+    const y = H - ((ph + T * sp) % 1) * H * 1.1, x = x0 + Math.sin(T * 1.5 + i) * 30 * S, s = (1 + r() * 3.5) * S;
+    const col = i % 4 ? PAL.primary : PAL.accent;
+    c.fillStyle = hexA(col, 0.85); c.shadowColor = col; c.shadowBlur = 12 * S;
+    c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+};
+FX.burst = (c, L, lt) => {
+  const t = lt - (L.at || 0); if (t < 0 || t > 1.2) return;
+  const cx = W * (L.x ?? .5), cy = H * (L.y ?? .5), p = easeOutExpo(clamp(t / 0.9)), a = 1 - clamp(t / 1.1);
+  const col = color(L.color || 'primary');
+  glowStroke(c, () => { c.beginPath(); c.arc(cx, cy, W * 0.6 * p, 0, Math.PI * 2); }, col, 4 * S * a + 0.5, a);
+  glowStroke(c, () => { c.beginPath(); c.arc(cx, cy, W * 0.35 * p, 0, Math.PI * 2); }, PAL.secondary, 2 * S, a * 0.8);
+  const r = rng(L.seed || 31);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 48; i++) {
+    const ang = r() * Math.PI * 2, d = W * (0.1 + r() * 0.55) * p, len = 40 * S * (1 - p) + 6 * S;
+    c.strokeStyle = hexA(i % 2 ? col : PAL.accent, a); c.lineWidth = 3 * S;
+    c.beginPath(); c.moveTo(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d); c.lineTo(cx + Math.cos(ang) * (d + len), cy + Math.sin(ang) * (d + len)); c.stroke();
+  }
+  c.restore();
+};
+FX.lightning = (c, L, lt) => {
+  const t = lt - (L.at || 0); if (t < 0 || t > (L.dur || 0.5)) return;
+  const [ax, ay] = L.from || [.5, .1], [bx, by] = L.to || [.5, .7];
+  const flick = (Math.floor(t * 30) % 3) !== 2 ? 1 : 0.35;
+  const r = rng((L.seed || 3) + Math.floor(t * 15));
+  let pts = [[ax * W, ay * H], [bx * W, by * H]];
+  for (let it = 0, disp = W * 0.12; it < 6; it++, disp *= 0.5) {
+    const np = [pts[0]];
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; np.push([(x0 + x1) / 2 + (r() - .5) * disp, (y0 + y1) / 2 + (r() - .5) * disp * 0.3], pts[i]); }
+    pts = np;
+  }
+  glowStroke(c, () => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }, color(L.color || 'secondary'), 4 * S, flick);
+};
+FX.glyph = (c, L, lt, T) => {
+  const t = lt - (L.at || 0); if (t < 0) return;
+  const paths = glyphPaths(L.name), draw = L.draw ?? 0.6, p = draw ? easeOutExpo(clamp(t / draw)) : 1;
+  const pop = L.pop === false ? 1 : easeOutBack(clamp(t / 0.35));
+  const size = (L.scale || 1) * W * 0.55 * pop, cx = W * (L.x ?? .5), cy = H * (L.y ?? .5) + Math.sin(T * 1.6) * 8 * S * (L.float ?? 1);
+  const k = size / 100;
+  c.save(); c.translate(cx, cy); c.rotate((L.rot || 0) + (L.spin || 0) * T); c.scale(k, k); c.translate(-50, -50);
+  const col = color(L.color || 'primary');
+  for (const g of paths) {
+    c.setLineDash([g.len, g.len]); c.lineDashOffset = g.len * (1 - p);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+    const bloom = 1 + 0.6 * Math.max(0, 1 - Math.abs(t - draw) * 4);
+    c.shadowColor = col; c.shadowBlur = 40 * S * bloom; c.strokeStyle = hexA(col, 0.3); c.lineWidth = 9 / k * S; c.stroke(g.p2d);
+    c.shadowBlur = 14 * S; c.strokeStyle = hexA(col, 0.7); c.lineWidth = 4.5 / k * S; c.stroke(g.p2d);
+    c.shadowBlur = 0; c.strokeStyle = whiten(col, 0.55); c.lineWidth = 2.2 / k * S; c.stroke(g.p2d);
+    c.restore();
+  }
+  c.setLineDash([]); c.restore();
+};
+FX.text = (c, L, lt) => {
+  const t = lt - (L.at || 0); if (t < 0) return;
+  const mode = L.mode || 'slam', x = W * (L.x ?? .5), y = H * (L.y ?? .5), size = L.size || 140;
+  const font = L.font ? `'${L.font}', serif` : (L.body ? `'Inter', system-ui, sans-serif` : `'Anton', Impact, 'Arial Narrow', sans-serif`);
+  const wt = L.weight || (L.body ? 800 : 400);
+  const col = color(L.color || 'secondary'), dir = L.dir || 'ltr';
+  const out = L.out != null ? clamp((t - L.out) / 0.2) : 0;
+  const fadeOut = 1 - easeInExpo(out);
+  c.save();
+  if (mode === 'slam') {
+    const p = clamp(t / 0.3), s = lerp(2.4, 1, easeOutExpo(p)) * (1 + 0.06 * Math.max(0, 1 - Math.abs(p - 1) * 6));
+    c.translate(x, y); c.scale(s, s); glowText(c, L.text, 0, 0, size, col, font, clamp(t / 0.08) * fadeOut, dir, wt);
+  } else if (mode === 'rise') {
+    const p = easeOutExpo(clamp(t / 0.45)); glowText(c, L.text, x, y + (1 - p) * 120 * S, size, col, font, p * fadeOut, dir, wt);
+  } else if (mode === 'glow') {
+    const p = clamp(t / (L.fade || 1.0)); glowText(c, L.text, x, y, size, col, font, (p * p * (3 - 2 * p)) * fadeOut, dir, wt);
+  } else if (mode === 'type') {
+    const n = Math.floor(clamp(t / (L.dur || 0.8)) * L.text.length); glowText(c, L.text.slice(0, n), x, y, size, col, font, fadeOut, dir, wt);
+  } else if (mode === 'split') {
+    c.font = `${wt} ${size * S}px ${font}`;
+    const chars = [...L.text], widths = chars.map(ch => c.measureText(ch).width), tot = widths.reduce((a, b) => a + b, 0);
+    const fit = Math.min(1, W * 0.88 / tot); let cx = x - tot * fit / 2; const r = rng(L.seed || 9);
+    chars.forEach((ch, i) => {
+      const p = easeOutExpo(clamp((t - i * 0.035) / 0.4)), ox = (r() - .5) * W * (1 - p), oy = (r() - .5) * H * 0.4 * (1 - p);
+      glowText(c, ch, cx + widths[i] * fit / 2 + ox, y + oy, size * fit, col, font, p * fadeOut, dir, wt); cx += widths[i] * fit;
+    });
+  }
+  c.restore();
+};
+FX.flash = () => {}; FX.shake = () => {}; FX.rgb = () => {};
+FX.none = () => {};
+
+/* ---------- frame composition ---------- */
+function shotAt(t) { return TL.shots.find(s => t >= s.start && t < s.end) || TL.shots[TL.shots.length - 1]; }
+function hits(shot, lt) {
+  let shake = 0, flash = 0, rgbv = 0;
+  for (const L of shot.layers) {
+    const d = lt - (L.at || 0); if (d < 0) continue;
+    const hitAt = L.fx === 'text' && L.mode === 'slam' ? 0.22 : 0; // slam lands after overshoot
+    const e = d - hitAt; if (e < 0) continue;
+    const decay = Math.exp(-e * 9);
+    const amp = L.shake ?? (L.fx === 'shake' ? (L.amount || 16) : (L.fx === 'burst' ? 14 : 0));
+    shake = Math.max(shake, amp * decay);
+    const fl = L.flash ?? (L.fx === 'flash' ? (L.amount || 0.8) : (L.fx === 'burst' ? 0.45 : 0));
+    flash = Math.max(flash, fl * Math.exp(-e * 14));
+    const rg = L.rgb ?? (L.fx === 'rgb' ? (L.amount || 8) : (amp ? amp * 0.4 : 0));
+    rgbv = Math.max(rgbv, rg * decay);
+  }
+  return { shake: shake * S, flash, rgb: rgbv * S };
+}
+function renderAt(T) {
+  if (!TL) return;
+  const shot = shotAt(T), lt = T - shot.start, dur = shot.end - shot.start;
+  const c = bctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.fillStyle = PAL.bg; c.fillRect(0, 0, W, H);
+  const tg = c.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, H * 0.7);
+  tg.addColorStop(0, hexA(PAL.tint, 0.9)); tg.addColorStop(1, hexA(PAL.bg, 0)); c.fillStyle = tg; c.fillRect(0, 0, W, H);
+
+  const h = hits(shot, lt), fr = Math.round(T * TL.fps);
+  const sx = Math.sin(fr * 12.9898) * h.shake, sy = Math.cos(fr * 78.233) * h.shake;
+  // arrive fast, settle slow: punch-in zoom + slow drift
+  const z = lerp(1.08, 1, easeOutExpo(clamp(lt / 0.25))) * (1 + 0.025 * lt / dur);
+  c.save(); c.translate(W / 2 + sx, H / 2 + sy); c.scale(z, z); c.translate(-W / 2, -H / 2);
+  const bgs = [].concat(shot.bg || 'none');
+  for (const b of bgs) { const BL = typeof b === 'string' ? { fx: b } : b; (FX[BL.fx] || FX.none)(c, BL, lt, T); }
+  for (const L of shot.layers) {
+    if (L.until != null && lt > L.until) continue;
+    if (['text', 'glyph', 'burst', 'lightning', 'flash', 'shake', 'rgb'].includes(L.fx)) (FX[L.fx])(c, L, lt, T);
+    else if (lt >= (L.at || 0)) (FX[L.fx] || FX.none)(c, L, lt - (L.at || 0), T);
+  }
+  c.restore();
+
+  // light-trail whip transition on every cut
+  const wt = lt / 0.18;
+  if (shot._i > 0 && wt < 1) {
+    const p = easeOutExpo(wt), x = lerp(-W * 0.3, W * 1.3, p);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, H / 2); c.rotate(-0.35);
+    const g = c.createLinearGradient(-W * 0.4, 0, W * 0.05, 0);
+    g.addColorStop(0, hexA(PAL.primary, 0)); g.addColorStop(0.8, hexA(PAL.primary, 0.55)); g.addColorStop(1, hexA('#ffffff', 0.9));
+    c.fillStyle = g; c.fillRect(-W * 0.4, -H, W * 0.45, H * 2); c.restore();
+  }
+  // vignette
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.75)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  // flash
+  if (h.flash > 0.01) { c.fillStyle = `rgba(255,255,255,${h.flash})`; c.fillRect(0, 0, W, H); }
+  // grain
+  c.save(); c.globalCompositeOperation = 'overlay'; c.fillStyle = c.createPattern(grains[fr % 4], 'repeat'); c.fillRect(0, 0, W, H); c.restore();
+
+  // final composite with chromatic split
+  ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(buf, 0, 0);
+  if (h.rgb > 0.8) {
+    for (const [col, dx] of [['#ff0040', -h.rgb], ['#00e0ff', h.rgb]]) {
+      tctx.globalCompositeOperation = 'source-over'; tctx.clearRect(0, 0, W, H); tctx.drawImage(buf, 0, 0);
+      tctx.globalCompositeOperation = 'multiply'; tctx.fillStyle = col; tctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(tint, dx, 0); ctx.globalAlpha = 1;
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+/* ---------- boot / preview player ---------- */
+window.loadTimeline = loadTimeline; window.renderAt = renderAt;
+const DEMO = { title: 'Demo', palette: 'saffron', duration: 4, shots: [
+  { start: 0, end: 1.4, bg: 'starfield', layers: [{ fx: 'flash', at: 0 }, { fx: 'text', mode: 'slam', text: 'NEON', y: .45, size: 220 }, { fx: 'text', mode: 'rise', text: 'MYTH MOTION', y: .56, size: 90, color: 'primary', at: .3 }] },
+  { start: 1.4, end: 2.8, bg: ['mandala', 'particles'], layers: [{ fx: 'glyph', name: 'trishula', y: .5, scale: 1.1, draw: .5 }, { fx: 'burst', at: .5, y: .5 }] },
+  { start: 2.8, end: 4, bg: ['fire'], layers: [{ fx: 'speedlines' }, { fx: 'glyph', name: 'chakra', y: .45, spin: 2, draw: .3 }, { fx: 'text', mode: 'split', text: 'HIGH SPEED', y: .78, size: 130, at: .2 }] },
+] };
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('render')) document.body.classList.add('render');
+  let tl = DEMO;
+  if (q.get('t')) { try { tl = await (await fetch(q.get('t'))).json(); } catch (e) { console.error('timeline load failed', e); } }
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
+  loadTimeline(tl); window.ready = true;
+  if (q.has('render')) return;
+  let playing = true, t0 = performance.now(), off = 0;
+  const clock = document.getElementById('clock');
+  document.getElementById('play').onclick = () => { playing = !playing; if (playing) t0 = performance.now() - off * 1000; };
+  (function loop() {
+    if (playing) { off = ((performance.now() - t0) / 1000) % TL.duration; renderAt(off); clock.textContent = off.toFixed(2) + ' / ' + TL.duration + 's'; }
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
