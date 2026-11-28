@@ -17,4 +17,4 @@ ffmpeg -framerate 30 -i frames/f%05d.jpg -i audio/mix.wav -vf scale=1080:1920:fl
 ```
 
 ## Skills
-- `skills/gemini-neo-mythology-2d/SKILL.md` — Gemini Neo skill: 90s-cartoon 2D animation comparing stories from the Quran, the Bible and the Hindu Puranas (paste before your script).
+- `skills/gemini-neon-mythology-2d/SKILL.md` — Gemini Neon skill: 90s-cartoon 2D animation comparing stories from the Quran, the Bible and the Hindu Puranas (paste before your script).
